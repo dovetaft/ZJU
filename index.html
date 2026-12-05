@@ -154,9 +154,16 @@
             white-space: nowrap !important;
             line-height: 1.15;
         }
-        .fc-timegrid-slot-label,
+        /* 最左侧时间刻度字样：字号缩小并尽量靠上，清晰对应刻度线 */
+        .fc-timegrid-slot-label {
+            vertical-align: top !important;
+        }
         .fc-timegrid-slot-label-cushion {
-            font-size: var(--base-font-size) !important;
+            font-size: 9px !important;
+            line-height: 1 !important;
+            padding: 0 3px !important;
+            display: block;
+            transform: translateY(-3px);
         }
         .fc-timegrid-slot {
             height: 2.2em !important;
