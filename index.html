@@ -271,14 +271,16 @@
         }
 
         function updateToggleButtonState() {
-            const btn = calendarEl.querySelector('.fc-after1430-button');
-            if (!btn) return;
-            btn.textContent = onlyAfter1430 ? '显示开' : '显示关';
-            if (onlyAfter1430) {
-                btn.classList.add('filter-1430-active');
-            } else {
-                btn.classList.remove('filter-1430-active');
-            }
+            const buttons = calendarEl.querySelectorAll('.fc-after1430-button');
+            const label = onlyAfter1430 ? '显示开' : '显示关';
+            buttons.forEach(btn => {
+                btn.replaceChildren(document.createTextNode(label));
+                if (onlyAfter1430) {
+                    btn.classList.add('filter-1430-active');
+                } else {
+                    btn.classList.remove('filter-1430-active');
+                }
+            });
         }
 
         const calendar = new FullCalendar.Calendar(calendarEl, {
@@ -306,6 +308,9 @@
             allDaySlot: false,
             nowIndicator: true,
             height: 'auto',
+            datesSet: function() {
+                updateToggleButtonState();
+            },
             customButtons: {
                 after1430: {
                     text: '显示关',
@@ -328,6 +333,7 @@
                 timeGridThreeDay: {
                     type: 'timeGrid',
                     duration: { days: 3 },
+                    dateIncrement: { days: 1 },
                     buttonText: '3天',
                     titleFormat: function(arg) {
                         const startStr = formatMonthDay(arg.start.marker);
