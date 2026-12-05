@@ -237,7 +237,7 @@
     const END_HOUR = 22;
     const END_MINUTE = 0;
 
-    // 14:30 过滤开关的起点时间
+    // 14:30 过滤开关的起点时间（仅对周一至周五生效）
     const AFTER_1430_HOUR = 14;
     const AFTER_1430_MINUTE = 30;
 
@@ -478,7 +478,8 @@
             let startHour = isWeekend ? 8 : 11;
             let startMinute = isWeekend ? 0 : 30;
 
-            if (onlyAfter1430) {
+            // 开关仅对周一到周五（!isWeekend）生效；周六周日始终保持全天可计算时段
+            if (onlyAfter1430 && !isWeekend) {
                 const baseStart = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), startHour, startMinute, 0, 0).getTime();
                 const filterStart = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), AFTER_1430_HOUR, AFTER_1430_MINUTE, 0, 0).getTime();
                 const effectiveStart = new Date(Math.max(baseStart, filterStart));
