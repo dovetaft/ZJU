@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>我的日程空闲状态</title>
+    <title>我的可预约空闲时段</title>
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/ical.js@1.5.0/build/ical.min.js"></script>
     <style>
@@ -48,14 +48,14 @@
             gap: 6px;
             white-space: nowrap;
         }
-        .box-busy {
+        .box-free {
             width: 14px;
             height: 14px;
-            background-color: #fde7e9;
-            border: 1px solid #d13438;
+            background-color: #cce4f7;
+            border: 1px solid #0078d4;
             border-radius: 2px;
         }
-        .box-free {
+        .box-hidden {
             width: 14px;
             height: 14px;
             background-color: #ffffff;
@@ -90,6 +90,13 @@
         .fc-timegrid-slot {
             height: 2.2em !important;
         }
+        .fc-event.free-slot-block {
+            border-radius: 4px;
+            padding: 2px 6px;
+            font-size: 12px;
+            font-weight: 500;
+            box-shadow: none;
+        }
         #loading {
             text-align: center;
             padding: 10px;
@@ -98,7 +105,6 @@
             font-size: 14px;
         }
 
-        /* 手机端专属适配 */
         @media (max-width: 767px) {
             body {
                 padding: 8px;
@@ -137,13 +143,7 @@
 </head>
 <body>
 
-<div class="header">
-    <h2>📅 我的时间安排（空白区域即可预约）</h2>
-    <div class="legend">
-        <div class="legend-item"><div class="box-free"></div><span>空闲可约</span></div>
-        <div class="legend-item"><div class="box-busy"></div><span>已占用（保密）</span></div>
-    </div>
-</div>
+
 
 <div id="calendar-container">
     <div id="loading">正在同步最新日程状态...</div>
@@ -152,8 +152,18 @@
 
 <script>
     // ================= 配置区 =================
-    // 直接填你刚创建的 Cloudflare Worker 网址
+    // 填你的 Cloudflare Worker 地址（结尾不要带斜杠）
     const WORKER_URL = 'https://red-hall-e6b1.dovetaft.workers.dev';
+
+    // 每日计算截止时间：22:30
+    const END_HOUR = 22;
+    const END_MINUTE = 30;
+
+    // 蓝块长度（分钟）：60 分钟 = 1 小时
+    const BLOCK_MINUTES = 60;
+
+    // 扫描精度（分钟）：30 分钟，用于捕捉半点结束（如 17:30）后的连续空闲
+    const SCAN_STEP_MINUTES = 30;
     // ==========================================
 
     document.addEventListener('DOMContentLoaded', async function() {
@@ -166,16 +176,45 @@
             locale: 'zh-cn',
             firstDay: 1,
             slotMinTime: '08:00:00',
-            slotMaxTime: '22:00:00',
-            slotDuration: '00:30:00',
-            allDaySlot: true,
+            slotMaxTime: `${String(END_HOUR).padStart(2, '0')}:${String(END_MINUTE).padStart(2, '0')}:00`,
+            slotDuration: '01:00:00',
+            slotLabelFormat: {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false
+            },
+            dayHeaderContent: function(arg) {
+                const md = formatMonthDay(arg.date);
+                const weekday = arg.date.toLocaleDateString('zh-CN', { weekday: 'short' });
+                return `${md} ${weekday}`;
+            },
+            allDaySlot: false,
             nowIndicator: true,
             height: 'auto',
             views: {
+                timeGridWeek: {
+                    titleFormat: function(arg) {
+                        const startStr = formatMonthDay(arg.start.marker);
+                        const endDate = new Date(arg.end.marker.getTime() - 86400000);
+                        const endStr = formatMonthDay(endDate);
+                        return `${startStr} - ${endStr}`;
+                    }
+                },
                 timeGridThreeDay: {
                     type: 'timeGrid',
                     duration: { days: 3 },
-                    buttonText: '3天'
+                    buttonText: '3天',
+                    titleFormat: function(arg) {
+                        const startStr = formatMonthDay(arg.start.marker);
+                        const endDate = new Date(arg.end.marker.getTime() - 86400000);
+                        const endStr = formatMonthDay(endDate);
+                        return `${startStr} - ${endStr}`;
+                    }
+                },
+                timeGridDay: {
+                    titleFormat: function(arg) {
+                        return formatMonthDay(arg.date.marker);
+                    }
                 }
             },
             headerToolbar: isMobile
@@ -194,50 +233,44 @@
                 week: '周',
                 day: '日'
             },
+            eventContent: function(arg) {
+                const startText = formatTime(arg.event.start);
+                const endText = formatTime(arg.event.end);
+                return {
+                    html: `<div>${startText} - ${endText}</div>`
+                };
+            },
             events: []
         });
 
         calendar.render();
 
-        
+        if (!WORKER_URL || WORKER_URL.includes('你的名字')) {
+            loadingEl.innerHTML = '⚠️ 请先在代码中填入你的 Cloudflare Worker 地址';
+            loadingEl.style.color = '#d13438';
+            return;
+        }
 
         try {
             const response = await fetch(WORKER_URL + '?t=' + new Date().getTime());
+            if (!response.ok) {
+                throw new Error('HTTP ' + response.status);
+            }
             const icsData = await response.text();
 
-            const jcalData = ICAL.parse(icsData);
-            const comp = new ICAL.Component(jcalData);
-            const vevents = comp.getAllSubcomponents('vevent');
-
-            const events = [];
             const rangeStart = new Date();
             rangeStart.setDate(rangeStart.getDate() - 14);
+            rangeStart.setHours(0, 0, 0, 0);
+
             const rangeEnd = new Date();
-            rangeEnd.setDate(rangeEnd.getDate() + 45);
+            rangeEnd.setDate(rangeEnd.getDate() + 60);
+            rangeEnd.setHours(23, 59, 59, 999);
 
-            vevents.forEach(vevent => {
-                const event = new ICAL.Event(vevent);
+            const busyIntervals = extractBusyIntervals(icsData, rangeStart, rangeEnd);
+            const freeEvents = buildHourlyFreeBlocks(rangeStart, rangeEnd, busyIntervals);
 
-                if (event.isRecurring()) {
-                    const expand = new ICAL.RecurExpansion({
-                        component: vevent,
-                        dtstart: event.startDate
-                    });
-                    let next;
-                    while ((next = expand.next()) && next.toJSDate() < rangeEnd) {
-                        if (next.toJSDate() >= rangeStart) {
-                            const duration = event.endDate.subtractDate(event.startDate);
-                            const end = next.clone();
-                            end.addDuration(duration);
-                            events.push(createBusyEvent(next.toJSDate(), end.toJSDate()));
-                        }
-                    }
-                } else {
-                    events.push(createBusyEvent(event.startDate.toJSDate(), event.endDate.toJSDate()));
-                }
-            });
-
-            calendar.addEventSource(events);
+            calendar.removeAllEvents();
+            calendar.addEventSource(freeEvents);
             loadingEl.style.display = 'none';
         } catch (error) {
             console.error('同步失败:', error);
@@ -246,15 +279,120 @@
         }
     });
 
-    function createBusyEvent(start, end) {
-        return {
-            title: '已占用',
-            start: start,
-            end: end,
-            backgroundColor: '#fde7e9',
-            borderColor: '#d13438',
-            textColor: '#a4262c'
-        };
+    function formatMonthDay(date) {
+        if (!date) return '';
+        const month = date.getMonth() + 1;
+        const day = date.getDate();
+        return `${month}月${day}日`;
+    }
+
+    function formatTime(date) {
+        if (!date) return '';
+        const h = String(date.getHours()).padStart(2, '0');
+        const m = String(date.getMinutes()).padStart(2, '0');
+        return `${h}:${m}`;
+    }
+
+    function extractBusyIntervals(icsData, rangeStart, rangeEnd) {
+        const jcalData = ICAL.parse(icsData);
+        const comp = new ICAL.Component(jcalData);
+        const vevents = comp.getAllSubcomponents('vevent');
+        const intervals = [];
+
+        vevents.forEach(vevent => {
+            const event = new ICAL.Event(vevent);
+            const durationMs = event.endDate.toJSDate().getTime() - event.startDate.toJSDate().getTime();
+            const safeDurationMs = durationMs > 0 ? durationMs : 30 * 60 * 1000;
+
+            if (event.isRecurring()) {
+                const expand = new ICAL.RecurExpansion({
+                    component: vevent,
+                    dtstart: event.startDate
+                });
+                let next;
+                let guard = 0;
+                while ((next = expand.next()) && next.toJSDate() <= rangeEnd && guard < 2000) {
+                    guard++;
+                    const startMs = next.toJSDate().getTime();
+                    const endMs = startMs + safeDurationMs;
+                    if (endMs >= rangeStart.getTime() && startMs <= rangeEnd.getTime()) {
+                        intervals.push({ start: startMs, end: endMs });
+                    }
+                }
+            } else {
+                const startMs = event.startDate.toJSDate().getTime();
+                const endMs = startMs + safeDurationMs;
+                if (endMs >= rangeStart.getTime() && startMs <= rangeEnd.getTime()) {
+                    intervals.push({ start: startMs, end: endMs });
+                }
+            }
+        });
+
+        return intervals;
+    }
+
+    function buildHourlyFreeBlocks(rangeStart, rangeEnd, busyIntervals) {
+        const events = [];
+        const cursor = new Date(rangeStart.getFullYear(), rangeStart.getMonth(), rangeStart.getDate());
+        const lastDay = new Date(rangeEnd.getFullYear(), rangeEnd.getMonth(), rangeEnd.getDate());
+        const stepMs = SCAN_STEP_MINUTES * 60 * 1000;
+        const blockMs = BLOCK_MINUTES * 60 * 1000;
+
+        while (cursor <= lastDay) {
+            const dayOfWeek = cursor.getDay(); // 0 = 周日, 6 = 周六
+            const isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
+
+            // 工作日从 12:00 开始，周六和周日从 08:00 开始
+            const startHour = isWeekend ? 8 : 12;
+            const dayStartMs = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), startHour, 0, 0, 0).getTime();
+            const dayEndMs = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), END_HOUR, END_MINUTE, 0, 0).getTime();
+
+            // 1. 先按 30 分钟粒度找出当天所有连续的未占用区间 [freeStart, freeEnd]
+            const continuousFreeRanges = [];
+            let runStart = null;
+            let runEnd = null;
+
+            for (let t = dayStartMs; t + stepMs <= dayEndMs; t += stepMs) {
+                const slotStart = t;
+                const slotEnd = t + stepMs;
+                const isBusy = busyIntervals.some(b => b.start < slotEnd && b.end > slotStart);
+
+                if (!isBusy) {
+                    if (runStart === null) {
+                        runStart = slotStart;
+                    }
+                    runEnd = slotEnd;
+                } else {
+                    if (runStart !== null && runEnd !== null) {
+                        continuousFreeRanges.push({ start: runStart, end: runEnd });
+                        runStart = null;
+                        runEnd = null;
+                    }
+                }
+            }
+            if (runStart !== null && runEnd !== null) {
+                continuousFreeRanges.push({ start: runStart, end: runEnd });
+            }
+
+            // 2. 从每个连续空闲区间的起点开始，按 1 小时（60 分钟）切分蓝块；
+            //    只要从该起点往后满 1 小时（如 17:30 -> 18:30）且不超出连续空闲区间末尾，就生成一个蓝块
+            continuousFreeRanges.forEach(range => {
+                for (let blockStart = range.start; blockStart + blockMs <= range.end; blockStart += blockMs) {
+                    events.push({
+                        start: new Date(blockStart),
+                        end: new Date(blockStart + blockMs),
+                        classNames: ['free-slot-block'],
+                        backgroundColor: '#cce4f7',
+                        borderColor: '#0078d4',
+                        textColor: '#004578'
+                    });
+                }
+            });
+
+            cursor.setDate(cursor.getDate() + 1);
+        }
+
+        return events;
     }
 </script>
 
