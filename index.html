@@ -4,50 +4,56 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>我的日程空闲状态</title>
-    <!-- 引入 FullCalendar (最接近 Outlook 视觉体验的开源日历库) -->
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
-    <!-- 引入 ical.js 用于解析 Hotmail 的 .ics 数据 -->
     <script src="https://cdn.jsdelivr.net/npm/ical.js@1.5.0/build/ical.min.js"></script>
     <style>
+        * {
+            box-sizing: border-box;
+        }
         body {
             font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
             margin: 0;
-            padding: 20px;
-            background-color: #f3f2f1; /* Outlook 经典浅灰背景 */
+            padding: 16px;
+            background-color: #f3f2f1;
             color: #323130;
         }
         .header {
             max-width: 1100px;
-            margin: 0 auto 15px auto;
+            margin: 0 auto 12px auto;
             display: flex;
+            flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
+            gap: 10px 16px;
             background: #ffffff;
-            padding: 15px 20px;
-            border-radius: 4px;
+            padding: 14px 18px;
+            border-radius: 6px;
             box-shadow: 0 1.6px 3.6px 0 rgba(0,0,0,0.132);
         }
         .header h2 {
             margin: 0;
-            font-size: 18px;
-            color: #0078d4; /* Outlook 主题蓝 */
+            font-size: 17px;
+            line-height: 1.4;
+            color: #0078d4;
         }
         .legend {
             display: flex;
-            gap: 15px;
-            font-size: 14px;
+            flex-wrap: wrap;
+            gap: 14px;
+            font-size: 13px;
         }
         .legend-item {
             display: flex;
             align-items: center;
             gap: 6px;
+            white-space: nowrap;
         }
         .box-busy {
             width: 14px;
             height: 14px;
-            background-color: #d13438;
+            background-color: #fde7e9;
+            border: 1px solid #d13438;
             border-radius: 2px;
-            opacity: 0.8;
         }
         .box-free {
             width: 14px;
@@ -60,30 +66,72 @@
             max-width: 1100px;
             margin: 0 auto;
             background: #ffffff;
-            padding: 20px;
-            border-radius: 4px;
+            padding: 16px;
+            border-radius: 6px;
             box-shadow: 0 1.6px 3.6px 0 rgba(0,0,0,0.132);
         }
-        /* 自定义 Outlook 风格细节 */
+        .fc-toolbar {
+            flex-wrap: wrap;
+            gap: 8px;
+        }
         .fc-toolbar-title {
-            font-size: 1.25em !important;
+            font-size: 1.15em !important;
             font-weight: 600;
         }
         .fc-button-primary {
             background-color: #0078d4 !important;
             border-color: #0078d4 !important;
+            padding: 5px 10px !important;
+            font-size: 13px !important;
         }
         .fc-button-primary:hover {
             background-color: #106ebe !important;
         }
         .fc-timegrid-slot {
-            height: 2.2em !important; /* 刻度行高 */
+            height: 2.2em !important;
         }
         #loading {
             text-align: center;
             padding: 10px;
             color: #0078d4;
             font-weight: 500;
+            font-size: 14px;
+        }
+
+        /* 手机端专属适配 */
+        @media (max-width: 767px) {
+            body {
+                padding: 8px;
+            }
+            .header {
+                padding: 12px 14px;
+                margin-bottom: 8px;
+            }
+            .header h2 {
+                font-size: 15px;
+                width: 100%;
+            }
+            #calendar-container {
+                padding: 10px 8px;
+            }
+            .fc-toolbar-chunk {
+                display: flex;
+                align-items: center;
+                gap: 4px;
+            }
+            .fc-toolbar-title {
+                font-size: 1em !important;
+            }
+            .fc-button-primary {
+                padding: 4px 8px !important;
+                font-size: 12px !important;
+            }
+            .fc-timegrid-slot-label {
+                font-size: 11px;
+            }
+            .fc-timegrid-slot {
+                height: 2.4em !important;
+            }
         }
     </style>
 </head>
@@ -105,38 +153,51 @@
 <script>
     // ================= 配置区 =================
     // 1. 将下面引号内的内容替换为你从 Outlook 复制的 ICS 链接
-    const ICS_URL = 'https://outlook.live.com/owa/calendar/00000000-0000-0000-0000-000000000000/a86f6bc3-7ad6-432b-a23e-e27f4030988b/cid-48D78EAE6B428153/calendar.ics'; 
-    
-    // 2. 使用公共 CORS 代理解决浏览器跨域问题（如果失效可替换为自己的 Cloudflare Worker）
+    const ICS_URL = 'https://outlook.live.com/owa/calendar/00000000-0000-0000-0000-000000000000/a86f6bc3-7ad6-432b-a23e-e27f4030988b/cid-48D78EAE6B428153/calendar.ics';
+
+    // 2. 跨域代理链接（如遇同步失败，可替换为其他可用代理或 Cloudflare Worker）
     const PROXY_URL = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(ICS_URL);
     // ==========================================
 
     document.addEventListener('DOMContentLoaded', async function() {
         const calendarEl = document.getElementById('calendar');
         const loadingEl = document.getElementById('loading');
+        const isMobile = window.innerWidth < 768;
 
-        // 初始化类似 Outlook 的周视图日历
         const calendar = new FullCalendar.Calendar(calendarEl, {
-            initialView: 'timeGridWeek', // 默认周视图，带时间刻度
+            initialView: isMobile ? 'timeGridDay' : 'timeGridWeek',
             locale: 'zh-cn',
-            firstDay: 1, // 周一作为每周第一天
-            slotMinTime: '08:00:00', // 刻度起始时间（可根据习惯改为 00:00:00）
-            slotMaxTime: '22:00:00', // 刻度结束时间
-            slotDuration: '00:30:00', // 每格 30 分钟刻度
+            firstDay: 1,
+            slotMinTime: '08:00:00',
+            slotMaxTime: '22:00:00',
+            slotDuration: '00:30:00',
             allDaySlot: true,
-            nowIndicator: true, // 显示当前时间红线（Outlook 标志性功能）
+            nowIndicator: true,
             height: 'auto',
-            headerToolbar: {
-                left: 'prev,next today',
-                center: 'title',
-                right: 'timeGridWeek,timeGridDay' // 支持切换周视图和日视图
+            views: {
+                timeGridThreeDay: {
+                    type: 'timeGrid',
+                    duration: { days: 3 },
+                    buttonText: '3天'
+                }
             },
+            headerToolbar: isMobile
+                ? {
+                    left: 'prev,next today',
+                    center: '',
+                    right: 'timeGridDay,timeGridThreeDay,timeGridWeek'
+                  }
+                : {
+                    left: 'prev,next today',
+                    center: 'title',
+                    right: 'timeGridWeek,timeGridDay'
+                  },
             buttonText: {
                 today: '今天',
                 week: '周',
                 day: '日'
             },
-            events: [] // 稍后填充
+            events: []
         });
 
         calendar.render();
@@ -148,17 +209,14 @@
         }
 
         try {
-            // 拉取最新 ICS 数据（加上时间戳防止浏览器缓存旧数据）
             const response = await fetch(PROXY_URL + '&t=' + new Date().getTime());
             const icsData = await response.text();
-            
-            // 解析 ICS
+
             const jcalData = ICAL.parse(icsData);
             const comp = new ICAL.Component(jcalData);
             const vevents = comp.getAllSubcomponents('vevent');
 
             const events = [];
-            // 设定解析范围：前后30天（处理重复性日程如“每周例会”）
             const rangeStart = new Date();
             rangeStart.setDate(rangeStart.getDate() - 14);
             const rangeEnd = new Date();
@@ -166,8 +224,7 @@
 
             vevents.forEach(vevent => {
                 const event = new ICAL.Event(vevent);
-                
-                // 处理重复日程 (Recurring Events)
+
                 if (event.isRecurring()) {
                     const expand = new ICAL.RecurExpansion({
                         component: vevent,
@@ -183,15 +240,12 @@
                         }
                     }
                 } else {
-                    // 普通单次日程
                     events.push(createBusyEvent(event.startDate.toJSDate(), event.endDate.toJSDate()));
                 }
             });
 
-            // 将事件添加到日历
             calendar.addEventSource(events);
             loadingEl.style.display = 'none';
-
         } catch (error) {
             console.error('同步失败:', error);
             loadingEl.innerHTML = '❌ 日程同步失败，请刷新页面重试。';
@@ -199,14 +253,13 @@
         }
     });
 
-    // 统一封装为脱敏的“已占用”色块
     function createBusyEvent(start, end) {
         return {
-            title: '已占用', // 强制覆盖标题，确保隐私
+            title: '已占用',
             start: start,
             end: end,
-            backgroundColor: '#fde7e9', // 浅红底色
-            borderColor: '#d13438',     // 深红边框
+            backgroundColor: '#fde7e9',
+            borderColor: '#d13438',
             textColor: '#a4262c'
         };
     }
