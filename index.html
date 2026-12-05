@@ -152,11 +152,8 @@
 
 <script>
     // ================= 配置区 =================
-    // 1. 将下面引号内的内容替换为你从 Outlook 复制的 ICS 链接
-    const ICS_URL = 'https://outlook.live.com/owa/calendar/00000000-0000-0000-0000-000000000000/a86f6bc3-7ad6-432b-a23e-e27f4030988b/cid-48D78EAE6B428153/calendar.ics';
-
-    // 2. 跨域代理链接（如遇同步失败，可替换为其他可用代理或 Cloudflare Worker）
-    const PROXY_URL = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(ICS_URL);
+    // 直接填你刚创建的 Cloudflare Worker 网址
+    const WORKER_URL = 'https://red-hall-e6b1.dovetaft.workers.dev';
     // ==========================================
 
     document.addEventListener('DOMContentLoaded', async function() {
@@ -202,14 +199,10 @@
 
         calendar.render();
 
-        if (ICS_URL === 'YOUR_ICS_URL_HERE') {
-            loadingEl.innerHTML = '⚠️ 请先在代码中填入你的 Outlook ICS 链接';
-            loadingEl.style.color = '#d13438';
-            return;
-        }
+        
 
         try {
-            const response = await fetch(PROXY_URL + '&t=' + new Date().getTime());
+            const response = await fetch(WORKER_URL + '?t=' + new Date().getTime());
             const icsData = await response.text();
 
             const jcalData = ICAL.parse(icsData);
