@@ -113,18 +113,22 @@
         .fc-button-primary {
             background-color: #0078d4 !important;
             border-color: #0078d4 !important;
+            color: #ffffff !important;
             padding: 3px 8px !important;
             font-size: var(--base-font-size) !important;
             line-height: 1.3 !important;
+            box-shadow: none !important;
         }
         .fc-button-primary:hover {
             background-color: #106ebe !important;
+            border-color: #106ebe !important;
         }
-        /* 14:30后开关开启时的视觉态 */
-        .fc-button.filter-1430-active {
-            background-color: #004578 !important;
-            border-color: #004578 !important;
-            box-shadow: inset 0 0 0 1px #ffffff;
+        .fc-button-primary:not(:disabled).fc-button-active,
+        .fc-button-primary:not(:disabled):active {
+            background-color: #0078d4 !important;
+            border-color: #0078d4 !important;
+            color: #ffffff !important;
+            box-shadow: none !important;
         }
         .fc-col-header-cell-cushion {
             font-size: var(--base-font-size);
@@ -237,7 +241,7 @@
     const END_HOUR = 22;
     const END_MINUTE = 0;
 
-    // 14:30 过滤开关的起点时间（仅对周一至周五生效）
+    // 14:30 过滤起点时间（默认开启，仅对周一至周五生效）
     const AFTER_1430_HOUR = 14;
     const AFTER_1430_MINUTE = 30;
 
@@ -253,7 +257,8 @@
         const loadingEl = document.getElementById('loading');
         const isMobile = window.innerWidth < 768;
 
-        let onlyAfter1430 = false;
+        // 默认不显示周一至周五 14:30 之前的时段；点击开关后显示全部
+        let onlyAfter1430 = true;
         let cachedBusyIntervals = [];
         let cachedRangeStart = null;
         let cachedRangeEnd = null;
@@ -272,14 +277,9 @@
 
         function updateToggleButtonState() {
             const buttons = calendarEl.querySelectorAll('.fc-after1430-button');
-            const label = onlyAfter1430 ? '显示开' : '显示关';
+            const label = onlyAfter1430 ? '显示关' : '显示开';
             buttons.forEach(btn => {
                 btn.replaceChildren(document.createTextNode(label));
-                if (onlyAfter1430) {
-                    btn.classList.add('filter-1430-active');
-                } else {
-                    btn.classList.remove('filter-1430-active');
-                }
             });
         }
 
@@ -478,7 +478,7 @@
             let startHour = isWeekend ? 8 : 11;
             let startMinute = isWeekend ? 0 : 30;
 
-            // 开关仅对周一到周五（!isWeekend）生效；周六周日始终保持全天可计算时段
+            // 默认开启时，仅对周一到周五（!isWeekend）过滤 14:30 之前的时段；周六周日始终显示全部
             if (onlyAfter1430 && !isWeekend) {
                 const baseStart = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), startHour, startMinute, 0, 0).getTime();
                 const filterStart = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), AFTER_1430_HOUR, AFTER_1430_MINUTE, 0, 0).getTime();
