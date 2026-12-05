@@ -138,9 +138,21 @@
             overflow: hidden;
             text-overflow: ellipsis;
         }
-        /* 周视图下进一步压缩内边距，保证 7 列显示整齐 */
+        /* 仅针对“周”视图下的蓝格子时间段自适应，保证完整显示不被裁切 */
         .fc-timeGridWeek-view .fc-event.free-slot-block {
             padding: 1px 2px;
+            overflow: visible;
+        }
+        .fc-timeGridWeek-view .fc-event.free-slot-block .fc-event-main,
+        .fc-timeGridWeek-view .fc-event.free-slot-block .free-slot-text {
+            font-size: clamp(7px, 0.72vw, var(--base-font-size)) !important;
+            line-height: 1.15;
+            white-space: normal;
+            overflow: visible;
+            text-overflow: clip;
+            word-break: keep-all;
+            overflow-wrap: anywhere;
+            text-align: center;
         }
         #loading {
             text-align: center;
@@ -173,6 +185,7 @@
     </style>
 </head>
 <body>
+
 
 <div id="calendar-container">
     <div id="loading">正在同步最新日程状态...</div>
