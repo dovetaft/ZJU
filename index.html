@@ -82,6 +82,16 @@
             border-radius: 6px;
             box-shadow: 0 1.6px 3.6px 0 rgba(0,0,0,0.132);
         }
+        .table-top-note {
+            font-size: var(--base-font-size);
+            line-height: 1.3;
+            color: #ffffff;
+            background-color: #0078d4;
+            text-align: center;
+            padding: 4px 8px;
+            border-radius: 3px;
+            margin-bottom: 6px;
+        }
         .fc {
             font-size: var(--base-font-size);
         }
@@ -109,6 +119,12 @@
         }
         .fc-button-primary:hover {
             background-color: #106ebe !important;
+        }
+        /* 14:30后开关开启时的视觉态 */
+        .fc-button.filter-1430-active {
+            background-color: #004578 !important;
+            border-color: #004578 !important;
+            box-shadow: inset 0 0 0 1px #ffffff;
         }
         .fc-col-header-cell-cushion {
             font-size: var(--base-font-size);
@@ -207,6 +223,7 @@
 <body>
 
 <div id="calendar-container">
+    <div class="table-top-note">蓝色为可预约时间段</div>
     <div id="loading">正在同步最新日程状态...</div>
     <div id="calendar"></div>
 </div>
@@ -220,6 +237,10 @@
     const END_HOUR = 22;
     const END_MINUTE = 0;
 
+    // 14:30 过滤开关的起点时间
+    const AFTER_1430_HOUR = 14;
+    const AFTER_1430_MINUTE = 30;
+
     // 蓝块长度（分钟）：60 分钟 = 1 小时
     const BLOCK_MINUTES = 60;
 
@@ -231,6 +252,34 @@
         const calendarEl = document.getElementById('calendar');
         const loadingEl = document.getElementById('loading');
         const isMobile = window.innerWidth < 768;
+
+        let onlyAfter1430 = false;
+        let cachedBusyIntervals = [];
+        let cachedRangeStart = null;
+        let cachedRangeEnd = null;
+
+        function refreshFreeBlocks() {
+            if (!cachedRangeStart || !cachedRangeEnd) return;
+            const freeEvents = buildHourlyFreeBlocks(
+                cachedRangeStart,
+                cachedRangeEnd,
+                cachedBusyIntervals,
+                onlyAfter1430
+            );
+            calendar.removeAllEvents();
+            calendar.addEventSource(freeEvents);
+        }
+
+        function updateToggleButtonState() {
+            const btn = calendarEl.querySelector('.fc-after1430-button');
+            if (!btn) return;
+            btn.textContent = onlyAfter1430 ? '显示开' : '显示关';
+            if (onlyAfter1430) {
+                btn.classList.add('filter-1430-active');
+            } else {
+                btn.classList.remove('filter-1430-active');
+            }
+        }
 
         const calendar = new FullCalendar.Calendar(calendarEl, {
             initialView: isMobile ? 'timeGridDay' : 'timeGridWeek',
@@ -257,6 +306,16 @@
             allDaySlot: false,
             nowIndicator: true,
             height: 'auto',
+            customButtons: {
+                after1430: {
+                    text: '显示关',
+                    click: function() {
+                        onlyAfter1430 = !onlyAfter1430;
+                        updateToggleButtonState();
+                        refreshFreeBlocks();
+                    }
+                }
+            },
             views: {
                 timeGridWeek: {
                     titleFormat: function(arg) {
@@ -287,12 +346,12 @@
                 ? {
                     left: 'prev,next',
                     center: '',
-                    right: 'today,timeGridDay,timeGridThreeDay,timeGridWeek'
+                    right: 'after1430,today,timeGridDay,timeGridThreeDay,timeGridWeek'
                   }
                 : {
                     left: 'prev,next',
                     center: 'title',
-                    right: 'today,timeGridWeek,timeGridDay'
+                    right: 'after1430,today,timeGridWeek,timeGridDay'
                   },
             buttonText: {
                 today: '今天',
@@ -310,6 +369,7 @@
         });
 
         calendar.render();
+        updateToggleButtonState();
 
         if (!WORKER_URL || WORKER_URL.includes('你的名字')) {
             loadingEl.innerHTML = '⚠️ 请先在代码中填入你的 Cloudflare Worker 地址';
@@ -332,11 +392,11 @@
             rangeEnd.setDate(rangeEnd.getDate() + 60);
             rangeEnd.setHours(23, 59, 59, 999);
 
-            const busyIntervals = extractBusyIntervals(icsData, rangeStart, rangeEnd);
-            const freeEvents = buildHourlyFreeBlocks(rangeStart, rangeEnd, busyIntervals);
+            cachedRangeStart = rangeStart;
+            cachedRangeEnd = rangeEnd;
+            cachedBusyIntervals = extractBusyIntervals(icsData, rangeStart, rangeEnd);
 
-            calendar.removeAllEvents();
-            calendar.addEventSource(freeEvents);
+            refreshFreeBlocks();
             loadingEl.style.display = 'none';
         } catch (error) {
             console.error('同步失败:', error);
@@ -397,7 +457,7 @@
         return intervals;
     }
 
-    function buildHourlyFreeBlocks(rangeStart, rangeEnd, busyIntervals) {
+    function buildHourlyFreeBlocks(rangeStart, rangeEnd, busyIntervals, onlyAfter1430) {
         const events = [];
         const cursor = new Date(rangeStart.getFullYear(), rangeStart.getMonth(), rangeStart.getDate());
         const lastDay = new Date(rangeEnd.getFullYear(), rangeEnd.getMonth(), rangeEnd.getDate());
@@ -409,8 +469,17 @@
             const isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
 
             // 工作日从 11:30 开始，周六和周日从 08:00 开始
-            const startHour = isWeekend ? 8 : 11;
-            const startMinute = isWeekend ? 0 : 30;
+            let startHour = isWeekend ? 8 : 11;
+            let startMinute = isWeekend ? 0 : 30;
+
+            if (onlyAfter1430) {
+                const baseStart = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), startHour, startMinute, 0, 0).getTime();
+                const filterStart = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), AFTER_1430_HOUR, AFTER_1430_MINUTE, 0, 0).getTime();
+                const effectiveStart = new Date(Math.max(baseStart, filterStart));
+                startHour = effectiveStart.getHours();
+                startMinute = effectiveStart.getMinutes();
+            }
+
             const dayStartMs = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), startHour, startMinute, 0, 0).getTime();
             const dayEndMs = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), END_HOUR, END_MINUTE, 0, 0).getTime();
 
