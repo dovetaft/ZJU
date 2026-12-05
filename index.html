@@ -7,133 +7,164 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/ical.js@1.5.0/build/ical.min.js"></script>
     <style>
+        :root {
+            --base-font-size: 11px;
+        }
         * {
             box-sizing: border-box;
+            font-size: var(--base-font-size);
         }
         body {
             font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
             margin: 0;
-            padding: 16px;
+            padding: 12px;
             background-color: #f3f2f1;
             color: #323130;
+            font-size: var(--base-font-size);
         }
         .header {
             max-width: 1100px;
-            margin: 0 auto 12px auto;
+            margin: 0 auto 10px auto;
             display: flex;
             flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
-            gap: 10px 16px;
+            gap: 8px 14px;
             background: #ffffff;
-            padding: 14px 18px;
+            padding: 10px 14px;
             border-radius: 6px;
             box-shadow: 0 1.6px 3.6px 0 rgba(0,0,0,0.132);
         }
         .header h2 {
             margin: 0;
-            font-size: 17px;
+            font-size: var(--base-font-size);
             line-height: 1.4;
+            font-weight: 600;
             color: #0078d4;
         }
         .legend {
             display: flex;
             flex-wrap: wrap;
-            gap: 14px;
-            font-size: 13px;
+            gap: 12px;
+            font-size: var(--base-font-size);
         }
         .legend-item {
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 5px;
             white-space: nowrap;
+            font-size: var(--base-font-size);
+        }
+        .legend-item span {
+            font-size: var(--base-font-size);
         }
         .box-free {
-            width: 14px;
-            height: 14px;
+            width: 12px;
+            height: 12px;
             background-color: #cce4f7;
             border: 1px solid #0078d4;
             border-radius: 2px;
+            flex-shrink: 0;
         }
         .box-hidden {
-            width: 14px;
-            height: 14px;
+            width: 12px;
+            height: 12px;
             background-color: #ffffff;
             border: 1px solid #c8c6c4;
             border-radius: 2px;
+            flex-shrink: 0;
         }
         #calendar-container {
             max-width: 1100px;
             margin: 0 auto;
             background: #ffffff;
-            padding: 16px;
+            padding: 12px;
             border-radius: 6px;
             box-shadow: 0 1.6px 3.6px 0 rgba(0,0,0,0.132);
         }
+        .fc {
+            font-size: var(--base-font-size);
+        }
         .fc-toolbar {
             flex-wrap: wrap;
-            gap: 8px;
+            gap: 6px;
+            font-size: var(--base-font-size);
+        }
+        .fc-toolbar-chunk {
+            display: flex;
+            align-items: center;
+            gap: 4px;
         }
         .fc-toolbar-title {
-            font-size: 1.15em !important;
+            font-size: var(--base-font-size) !important;
             font-weight: 600;
         }
+        .fc-button,
         .fc-button-primary {
             background-color: #0078d4 !important;
             border-color: #0078d4 !important;
-            padding: 5px 10px !important;
-            font-size: 13px !important;
+            padding: 3px 8px !important;
+            font-size: var(--base-font-size) !important;
+            line-height: 1.3 !important;
         }
         .fc-button-primary:hover {
             background-color: #106ebe !important;
+        }
+        .fc-col-header-cell-cushion {
+            font-size: var(--base-font-size);
+            padding: 4px 2px !important;
+        }
+        .fc-timegrid-slot-label,
+        .fc-timegrid-slot-label-cushion {
+            font-size: var(--base-font-size) !important;
         }
         .fc-timegrid-slot {
             height: 2.2em !important;
         }
         .fc-event.free-slot-block {
-            border-radius: 4px;
-            padding: 2px 6px;
-            font-size: 12px;
+            border-radius: 3px;
+            padding: 1px 3px;
+            font-size: var(--base-font-size) !important;
+            line-height: 1.2;
             font-weight: 500;
             box-shadow: none;
+            overflow: hidden;
+        }
+        .fc-event.free-slot-block .fc-event-main,
+        .fc-event.free-slot-block .free-slot-text {
+            font-size: var(--base-font-size) !important;
+            line-height: 1.2;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        /* 周视图下进一步压缩内边距，保证 7 列显示整齐 */
+        .fc-timeGridWeek-view .fc-event.free-slot-block {
+            padding: 1px 2px;
         }
         #loading {
             text-align: center;
-            padding: 10px;
+            padding: 8px;
             color: #0078d4;
             font-weight: 500;
-            font-size: 14px;
+            font-size: var(--base-font-size);
         }
 
         @media (max-width: 767px) {
             body {
                 padding: 8px;
+                font-size: var(--base-font-size);
             }
             .header {
-                padding: 12px 14px;
+                padding: 10px 12px;
                 margin-bottom: 8px;
             }
             .header h2 {
-                font-size: 15px;
                 width: 100%;
+                font-size: var(--base-font-size);
             }
             #calendar-container {
-                padding: 10px 8px;
-            }
-            .fc-toolbar-chunk {
-                display: flex;
-                align-items: center;
-                gap: 4px;
-            }
-            .fc-toolbar-title {
-                font-size: 1em !important;
-            }
-            .fc-button-primary {
-                padding: 4px 8px !important;
-                font-size: 12px !important;
-            }
-            .fc-timegrid-slot-label {
-                font-size: 11px;
+                padding: 8px 6px;
             }
             .fc-timegrid-slot {
                 height: 2.4em !important;
@@ -217,14 +248,14 @@
             },
             headerToolbar: isMobile
                 ? {
-                    left: 'prev,next today',
+                    left: 'prev,next',
                     center: '',
-                    right: 'timeGridDay,timeGridThreeDay,timeGridWeek'
+                    right: 'today,timeGridDay,timeGridThreeDay,timeGridWeek'
                   }
                 : {
-                    left: 'prev,next today',
+                    left: 'prev,next',
                     center: 'title',
-                    right: 'timeGridWeek,timeGridDay'
+                    right: 'today,timeGridWeek,timeGridDay'
                   },
             buttonText: {
                 today: '今天',
@@ -235,7 +266,7 @@
                 const startText = formatTime(arg.event.start);
                 const endText = formatTime(arg.event.end);
                 return {
-                    html: `<div>${startText} - ${endText}</div>`
+                    html: `<div class="free-slot-text">${startText}-${endText}</div>`
                 };
             },
             events: []
