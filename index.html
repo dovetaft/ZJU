@@ -143,8 +143,6 @@
 </head>
 <body>
 
-
-
 <div id="calendar-container">
     <div id="loading">正在同步最新日程状态...</div>
     <div id="calendar"></div>
@@ -155,9 +153,9 @@
     // 填你的 Cloudflare Worker 地址（结尾不要带斜杠）
     const WORKER_URL = 'https://red-hall-e6b1.dovetaft.workers.dev';
 
-    // 每日计算截止时间：22:30
+    // 每日计算截止时间：22:00
     const END_HOUR = 22;
-    const END_MINUTE = 30;
+    const END_MINUTE = 0;
 
     // 蓝块长度（分钟）：60 分钟 = 1 小时
     const BLOCK_MINUTES = 60;
@@ -342,12 +340,12 @@
             const dayOfWeek = cursor.getDay(); // 0 = 周日, 6 = 周六
             const isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
 
-            // 工作日从 12:00 开始，周六和周日从 08:00 开始
-            const startHour = isWeekend ? 8 : 12;
-            const dayStartMs = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), startHour, 0, 0, 0).getTime();
+            // 工作日从 11:30 开始，周六和周日从 08:00 开始
+            const startHour = isWeekend ? 8 : 11;
+            const startMinute = isWeekend ? 0 : 30;
+            const dayStartMs = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), startHour, startMinute, 0, 0).getTime();
             const dayEndMs = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), END_HOUR, END_MINUTE, 0, 0).getTime();
 
-            // 1. 先按 30 分钟粒度找出当天所有连续的未占用区间 [freeStart, freeEnd]
             const continuousFreeRanges = [];
             let runStart = null;
             let runEnd = null;
@@ -374,8 +372,6 @@
                 continuousFreeRanges.push({ start: runStart, end: runEnd });
             }
 
-            // 2. 从每个连续空闲区间的起点开始，按 1 小时（60 分钟）切分蓝块；
-            //    只要从该起点往后满 1 小时（如 17:30 -> 18:30）且不超出连续空闲区间末尾，就生成一个蓝块
             continuousFreeRanges.forEach(range => {
                 for (let blockStart = range.start; blockStart + blockMs <= range.end; blockStart += blockMs) {
                     events.push({
