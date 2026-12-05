@@ -114,12 +114,25 @@
             font-size: var(--base-font-size);
             padding: 4px 2px !important;
         }
-        /* 仅针对“周”视图第一行日期列头：字体自适应并强制单行显示 */
+        /* 仅针对“周”视图表头：第一行“xx月xx日”字体自适应并强制单行，第二行显示“周x” */
         .fc-timeGridWeek-view .fc-col-header-cell-cushion {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            line-height: 1.15;
+            padding: 3px 1px !important;
+        }
+        .fc-timeGridWeek-view .week-header-date {
             font-size: clamp(7px, 0.72vw, var(--base-font-size)) !important;
             white-space: nowrap !important;
-            line-height: 1.2;
-            padding: 3px 1px !important;
+            line-height: 1.15;
+        }
+        .fc-timeGridWeek-view .week-header-weekday {
+            font-size: var(--base-font-size) !important;
+            white-space: nowrap !important;
+            line-height: 1.15;
         }
         .fc-timegrid-slot-label,
         .fc-timegrid-slot-label-cushion {
@@ -234,6 +247,11 @@
             dayHeaderContent: function(arg) {
                 const md = formatMonthDay(arg.date);
                 const weekday = arg.date.toLocaleDateString('zh-CN', { weekday: 'short' });
+                if (arg.view && arg.view.type === 'timeGridWeek') {
+                    return {
+                        html: `<span class="week-header-date">${md}</span><span class="week-header-weekday">${weekday}</span>`
+                    };
+                }
                 return `${md} ${weekday}`;
             },
             allDaySlot: false,
