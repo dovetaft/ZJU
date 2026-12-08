@@ -9,6 +9,13 @@
     <style>
         :root {
             --base-font-size: 11px;
+            --fc-button-bg-color: #0078d4;
+            --fc-button-border-color: #0078d4;
+            --fc-button-hover-bg-color: #106ebe;
+            --fc-button-hover-border-color: #106ebe;
+            --fc-button-active-bg-color: #0078d4;
+            --fc-button-active-border-color: #0078d4;
+            --fc-button-text-color: #ffffff;
         }
         * {
             box-sizing: border-box;
@@ -90,25 +97,47 @@
         }
         .toolbar-toggle-row {
             display: flex;
-            justify-content: flex-end;
+            justify-content: flex-start;
             align-items: center;
         }
-        .toolbar-toggle-btn {
-            background-color: #0078d4;
-            border: 1px solid #0078d4;
-            color: #ffffff;
-            padding: 3px 8px;
-            border-radius: 4px;
-            font-size: var(--base-font-size);
-            line-height: 1.3;
+        .toolbar-toggle-btn,
+        #calendar-container .fc .fc-button,
+        #calendar-container .fc .fc-button-primary {
+            appearance: none !important;
+            -webkit-appearance: none !important;
+            background: #0078d4 !important;
+            background-color: #0078d4 !important;
+            background-image: none !important;
+            border: none !important;
+            border-radius: 3px !important;
+            color: #ffffff !important;
+            padding: 3px 8px !important;
+            font-size: var(--base-font-size) !important;
+            line-height: 1.3 !important;
+            font-weight: 400 !important;
+            box-shadow: none !important;
+            text-shadow: none !important;
+            outline: none !important;
             cursor: pointer;
         }
-        .toolbar-toggle-btn:hover {
-            background-color: #106ebe;
-            border-color: #106ebe;
+        .toolbar-toggle-btn:hover,
+        .toolbar-toggle-btn:focus,
+        .toolbar-toggle-btn:active,
+        #calendar-container .fc .fc-button:hover,
+        #calendar-container .fc .fc-button-primary:hover,
+        #calendar-container .fc .fc-button:focus,
+        #calendar-container .fc .fc-button:active,
+        #calendar-container .fc .fc-button-primary:not(:disabled).fc-button-active,
+        #calendar-container .fc .fc-button-primary:not(:disabled):active {
+            background: #106ebe !important;
+            background-color: #106ebe !important;
+            border: none !important;
+            color: #ffffff !important;
+            box-shadow: none !important;
+            outline: none !important;
         }
         .table-top-note {
-            font-size: var(--base-font-size);
+            font-size: calc(var(--base-font-size) * 1.5);
             line-height: 1.35;
             font-weight: 500;
             color: #ffffff;
@@ -139,27 +168,6 @@
         .fc-toolbar-title {
             font-size: var(--base-font-size) !important;
             font-weight: 600;
-        }
-        .fc-button,
-        .fc-button-primary {
-            background-color: #0078d4 !important;
-            border-color: #0078d4 !important;
-            color: #ffffff !important;
-            padding: 3px 8px !important;
-            font-size: var(--base-font-size) !important;
-            line-height: 1.3 !important;
-            box-shadow: none !important;
-        }
-        .fc-button-primary:hover {
-            background-color: #106ebe !important;
-            border-color: #106ebe !important;
-        }
-        .fc-button-primary:not(:disabled).fc-button-active,
-        .fc-button-primary:not(:disabled):active {
-            background-color: #0078d4 !important;
-            border-color: #0078d4 !important;
-            color: #ffffff !important;
-            box-shadow: none !important;
         }
         .fc-col-header-cell-cushion {
             font-size: var(--base-font-size);
