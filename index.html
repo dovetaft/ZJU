@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>我的可预约空闲时段</title>
+    <title>我的可预约时段</title>
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/ical.js@1.5.0/build/ical.min.js"></script>
     <style>
@@ -120,6 +120,14 @@
             outline: none !important;
             cursor: pointer;
         }
+        #calendar-container .fc .fc-after1430-button,
+        #calendar-container .fc .fc-today-button,
+        #calendar-container .fc .fc-timeGridWeek-button,
+        #calendar-container .fc .fc-timeGridDay-button,
+        #calendar-container .fc .fc-timeGridThreeDay-button {
+            padding: 4.5px 12px !important;
+            font-size: calc(var(--base-font-size) * 1.5) !important;
+        }
         .toolbar-toggle-btn:hover,
         .toolbar-toggle-btn:focus,
         .toolbar-toggle-btn:active,
@@ -163,7 +171,7 @@
         .fc-toolbar-chunk {
             display: flex;
             align-items: center;
-            gap: 4px;
+            gap: 6px;
         }
         .fc-toolbar-title {
             font-size: var(--base-font-size) !important;
@@ -585,13 +593,23 @@
         return free;
     }
 
-    // 将任意连续空闲区间从有空时刻起算，拆分为 >=45 分钟的课时（满 60 分钟按 1 小时，剩余 >=45 分钟按 45 分钟）
+    // 将时间戳向上对齐到最近的整点或半点（:00 或 :30）
+    function alignToNextHalfHour(ms) {
+        const halfHourMs = 30 * 60 * 1000;
+        const d = new Date(ms);
+        const dayStartMs = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0).getTime();
+        const offsetFromDayStart = ms - dayStartMs;
+        const alignedSlots = Math.ceil(offsetFromDayStart / halfHourMs);
+        return dayStartMs + alignedSlots * halfHourMs;
+    }
+
+    // 将连续空闲区间按“整点或半点起算”，拆分为 >=45 分钟的课时（满 60 分钟按 1 小时，剩余 >=45 分钟按 45 分钟）
     function splitFreeRangeIntoLessons(startMs, endMs, events) {
         const msPerMinute = 60 * 1000;
         const minMs = MIN_LESSON_MINUTES * msPerMinute;
         const hourMs = HOUR_LESSON_MINUTES * msPerMinute;
 
-        let cur = startMs;
+        let cur = alignToNextHalfHour(startMs);
         while (endMs - cur >= minMs) {
             const remaining = endMs - cur;
             if (remaining >= hourMs) {
