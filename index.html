@@ -3,12 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>我的可预约空闲时段</title>
+    <title>我的可预约时段</title>
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/ical.js@1.5.0/build/ical.min.js"></script>
     <style>
         :root {
-            --base-font-size: 11px;
+            --base-font-size: 13px;
+            --btn-font-size: 20px;
             --fc-button-bg-color: #0078d4;
             --fc-button-border-color: #0078d4;
             --fc-button-hover-bg-color: #106ebe;
@@ -90,39 +91,49 @@
             box-shadow: 0 1.6px 3.6px 0 rgba(0,0,0,0.132);
         }
         .bottom-controls-wrap {
-            margin-top: 8px;
+            margin-top: 10px;
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 8px;
         }
         .toolbar-toggle-row {
             display: flex;
             justify-content: flex-start;
             align-items: center;
         }
-        .toolbar-toggle-btn,
+        #calendar-container .toolbar-toggle-btn,
         #calendar-container .fc .fc-button,
-        #calendar-container .fc .fc-button-primary {
+        #calendar-container .fc .fc-button-primary,
+        #calendar-container .fc .fc-after1430-button,
+        #calendar-container .fc .fc-today-button,
+        #calendar-container .fc .fc-timeGridWeek-button,
+        #calendar-container .fc .fc-timeGridDay-button,
+        #calendar-container .fc .fc-timeGridThreeDay-button {
             appearance: none !important;
             -webkit-appearance: none !important;
             background: #0078d4 !important;
             background-color: #0078d4 !important;
             background-image: none !important;
             border: none !important;
-            border-radius: 3px !important;
+            border-radius: 4px !important;
             color: #ffffff !important;
-            padding: 3px 8px !important;
-            font-size: var(--base-font-size) !important;
+            padding: 7px 15px !important;
+            font-size: var(--btn-font-size) !important;
             line-height: 1.3 !important;
-            font-weight: 400 !important;
+            font-weight: 500 !important;
             box-shadow: none !important;
             text-shadow: none !important;
             outline: none !important;
             cursor: pointer;
         }
-        .toolbar-toggle-btn:hover,
-        .toolbar-toggle-btn:focus,
-        .toolbar-toggle-btn:active,
+        #calendar-container .fc .fc-button .fc-icon,
+        #calendar-container .fc .fc-button-primary .fc-icon {
+            font-size: var(--btn-font-size) !important;
+            line-height: 1.2 !important;
+        }
+        #calendar-container .toolbar-toggle-btn:hover,
+        #calendar-container .toolbar-toggle-btn:focus,
+        #calendar-container .toolbar-toggle-btn:active,
         #calendar-container .fc .fc-button:hover,
         #calendar-container .fc .fc-button-primary:hover,
         #calendar-container .fc .fc-button:focus,
@@ -137,22 +148,22 @@
             outline: none !important;
         }
         .table-top-note {
-            font-size: calc(var(--base-font-size) * 1.5);
+            font-size: 20px;
             line-height: 1.35;
-            font-weight: 500;
+            font-weight: 600;
             color: #ffffff;
             background-color: #0078d4;
             text-align: center;
-            padding: 5px 10px;
-            border-radius: 3px;
-            margin-bottom: 6px;
+            padding: 7px 12px;
+            border-radius: 4px;
+            margin-bottom: 8px;
         }
         .fc {
             font-size: var(--base-font-size);
         }
         .fc-toolbar {
             flex-wrap: wrap;
-            gap: 6px;
+            gap: 8px;
             font-size: var(--base-font-size);
             margin-top: 0 !important;
             margin-bottom: 0 !important;
@@ -163,7 +174,7 @@
         .fc-toolbar-chunk {
             display: flex;
             align-items: center;
-            gap: 4px;
+            gap: 8px;
         }
         .fc-toolbar-title {
             font-size: var(--base-font-size) !important;
@@ -171,7 +182,7 @@
         }
         .fc-col-header-cell-cushion {
             font-size: var(--base-font-size);
-            padding: 4px 2px !important;
+            padding: 5px 3px !important;
         }
         /* 仅针对“周”视图表头：第一行“xx月xx日”字体自适应并强制单行，第二行显示“周x” */
         .fc-timeGridWeek-view .fc-col-header-cell-cushion {
@@ -181,10 +192,10 @@
             justify-content: center;
             gap: 2px;
             line-height: 1.15;
-            padding: 3px 1px !important;
+            padding: 4px 2px !important;
         }
         .fc-timeGridWeek-view .week-header-date {
-            font-size: clamp(7px, 0.72vw, var(--base-font-size)) !important;
+            font-size: clamp(9px, 0.85vw, var(--base-font-size)) !important;
             white-space: nowrap !important;
             line-height: 1.15;
         }
@@ -198,14 +209,14 @@
             vertical-align: top !important;
         }
         .fc-timegrid-slot-label-cushion {
-            font-size: 9px !important;
+            font-size: 11px !important;
             line-height: 1 !important;
             padding: 0 3px !important;
             display: block;
             transform: translateY(-3px);
         }
         .fc-timegrid-slot {
-            height: 2.2em !important;
+            height: 2.3em !important;
         }
         .fc-event.free-slot-block {
             border-radius: 3px;
@@ -231,7 +242,7 @@
         }
         .fc-timeGridWeek-view .fc-event.free-slot-block .fc-event-main,
         .fc-timeGridWeek-view .fc-event.free-slot-block .free-slot-text {
-            font-size: clamp(7px, 0.72vw, var(--base-font-size)) !important;
+            font-size: clamp(9px, 0.85vw, var(--base-font-size)) !important;
             line-height: 1.15;
             white-space: normal;
             overflow: visible;
@@ -245,7 +256,7 @@
             padding: 8px;
             color: #0078d4;
             font-weight: 500;
-            font-size: var(--base-font-size);
+            font-size: 15px;
         }
 
         @media (max-width: 767px) {
@@ -265,7 +276,7 @@
                 padding: 8px 6px;
             }
             .fc-timegrid-slot {
-                height: 2.4em !important;
+                height: 2.5em !important;
             }
         }
     </style>
@@ -585,13 +596,23 @@
         return free;
     }
 
-    // 将任意连续空闲区间从有空时刻起算，拆分为 >=45 分钟的课时（满 60 分钟按 1 小时，剩余 >=45 分钟按 45 分钟）
+    // 将时间戳向上对齐到最近的整点或半点（:00 或 :30）
+    function alignToNextHalfHour(ms) {
+        const halfHourMs = 30 * 60 * 1000;
+        const d = new Date(ms);
+        const dayStartMs = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0).getTime();
+        const offsetFromDayStart = ms - dayStartMs;
+        const alignedSlots = Math.ceil(offsetFromDayStart / halfHourMs);
+        return dayStartMs + alignedSlots * halfHourMs;
+    }
+
+    // 将连续空闲区间按“整点或半点起算”，拆分为 >=45 分钟的课时（满 60 分钟按 1 小时，剩余 >=45 分钟按 45 分钟）
     function splitFreeRangeIntoLessons(startMs, endMs, events) {
         const msPerMinute = 60 * 1000;
         const minMs = MIN_LESSON_MINUTES * msPerMinute;
         const hourMs = HOUR_LESSON_MINUTES * msPerMinute;
 
-        let cur = startMs;
+        let cur = alignToNextHalfHour(startMs);
         while (endMs - cur >= minMs) {
             const remaining = endMs - cur;
             if (remaining >= hourMs) {
